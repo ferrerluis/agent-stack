@@ -115,6 +115,12 @@ class ProcessAndInputTest(unittest.TestCase):
                 self.assertEqual("ARG CLAUDE_RELEASE=" in dockerfile, claude is not None)
                 self.assertFalse(list(root.glob("**/terraform.tfstate")))
                 self.assertTrue((context / "workspace-cli-task.py").is_file())
+                self.assertIn("COPY workspace-paperclip.py ", dockerfile)
+                self.assertEqual((context / "workspace-paperclip.py").read_bytes(),
+                                 (checks.ROOT / "modules/common/templates/runtime/workspace-paperclip.py").read_bytes())
+                self.assertNotIn("FROM node:", dockerfile)
+                self.assertNotIn("COPY workspace-paperclip-package-lock.json", dockerfile)
+                self.assertFalse((context / "workspace-paperclip-package-lock.json").exists())
 
 
 class MuseTemplateCompatibilityTest(unittest.TestCase):

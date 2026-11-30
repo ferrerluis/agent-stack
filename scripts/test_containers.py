@@ -76,6 +76,10 @@ def render_workspace(directory, env, codex_release, claude_release, terraform="t
               "workspace_muse_enabled": bool(muse_release), "workspace_muse_release": muse_release or "",
               "workspace_opencode_enabled": bool(opencode_release), "workspace_opencode_release": opencode_release or "",
               "workspace_opencode_model": opencode_model,
+              # These credential-free profiles exercise the default workspace,
+              # not the optional Paperclip companion or its image dependencies.
+              "workspace_paperclip_enabled": False, "workspace_paperclip_release": "",
+              "workspace_paperclip_node_release": "",
               "workspace_hf_tool_compat_base64": (base64.b64encode((ROOT / "modules/common/runtime/workspace_hf_tool_compat.mjs").read_bytes()).decode()
                                                   if opencode_release else ""),
               "workspace_opencode_launcher_base64": (base64.b64encode((ROOT / "modules/common/runtime/workspace_opencode.py").read_bytes()).decode()
@@ -105,6 +109,7 @@ def render_workspace(directory, env, codex_release, claude_release, terraform="t
         (context / name).write_text(bundle[name])
     shutil.copyfile(ROOT / "modules/common/runtime/codex_install.py", context / "codex-install.py")
     shutil.copyfile(ROOT / "modules/common/runtime/workspace_cli_task.py", context / "workspace-cli-task.py")
+    shutil.copyfile(templates / "workspace-paperclip.py", context / "workspace-paperclip.py")
     (context / "para-memory-drive").mkdir()
     shutil.copyfile(ROOT / "skills/para-memory-drive/SKILL.md", context / "para-memory-drive/SKILL.md")
     return context

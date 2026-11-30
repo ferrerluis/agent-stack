@@ -98,6 +98,7 @@ class BundleTest(unittest.TestCase):
         changes = []
         changed = copy.deepcopy(value); changed["contexts"]["legacy"]["../auth.json"] = "secret"; changes.append(changed)
         changed = copy.deepcopy(value); changed["contexts"].pop("showcase"); changes.append(changed)
+        changed = copy.deepcopy(value); changed["contexts"]["legacy"].pop("workspace-paperclip.py"); changes.append(changed)
         changed = copy.deepcopy(value); changed["script"] += "# drift"; changes.append(changed)
         changed = copy.deepcopy(value); changed["pins"]["platform"] = "linux/arm64"; changes.append(changed)
         changed = copy.deepcopy(value); changed["contexts"]["legacy"]["Dockerfile"] = "x" * 65536; changes.append(changed)
@@ -113,8 +114,11 @@ class BundleTest(unittest.TestCase):
         self.assertNotIn("ARG CLAUDE_RELEASE", value["contexts"]["legacy"]["Dockerfile"])
         self.assertIn("ARG CLAUDE_RELEASE=" + PINS["claude_release"], value["contexts"]["showcase"]["Dockerfile"])
         installer = (ROOT / "modules/common/runtime/codex_install.py").read_text()
+        helper = (ROOT / "modules/common/templates/runtime/workspace-paperclip.py").read_text()
         for context in value["contexts"].values():
             self.assertEqual(context["codex-install.py"], installer)
+            self.assertEqual(context["workspace-paperclip.py"], helper)
+            self.assertNotIn("COPY workspace-paperclip-package-lock.json", context["Dockerfile"])
         self.assertNotIn("fixture-private-key", json.dumps(value))
         self.assertNotIn("fixture-token", json.dumps(value))
 

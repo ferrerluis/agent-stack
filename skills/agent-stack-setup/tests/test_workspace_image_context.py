@@ -34,6 +34,12 @@ class WorkspaceImageContextTest(unittest.TestCase):
         self.codex_installer = (ROOT / "modules/common/runtime/codex_install.py").read_bytes()
         self.task = (ROOT / "modules/common/runtime/workspace_cli_task.py").read_bytes()
         (self.app / "workspace-cli-task.py").write_bytes(self.task)
+        self.paperclip_artifacts = {
+            "workspace-paperclip.py": 0o755,
+            "workspace-paperclip-package-lock.json": 0o644,
+        }
+        for name in self.paperclip_artifacts:
+            (self.app / name).write_bytes((RUNTIME / name).read_bytes())
         self.tools = self.root / "tools"
         self.tools.mkdir()
         docker = self.tools / "docker"
@@ -44,14 +50,21 @@ context=pathlib.Path(sys.argv[-1])
 sources=[]
 for line in (context/'Dockerfile').read_text().splitlines():
     if line.startswith('COPY '):
-        for source in shlex.split(line)[1:-1]:
+        args=shlex.split(line)[1:]
+        # Stage-to-stage copies are not sourced from the host build context.
+        if args[0].startswith('--from='):
+            continue
+        for source in args[:-1]:
             path=context/source
             assert path.is_file(), 'missing Dockerfile COPY source: '+source
             sources.append(source)
 task=context/'workspace-cli-task.py'
+paperclip={name:{'sha256':hashlib.sha256((context/name).read_bytes()).hexdigest(),
+                 'mode':(context/name).stat().st_mode & 0o777}
+           for name in sources if name.startswith('workspace-paperclip')}
 (context.parent/'context-proof.json').write_text(json.dumps({'sources':sources,
     'task_sha256':hashlib.sha256(task.read_bytes()).hexdigest() if task.exists() else None,
-    'task_mode':task.stat().st_mode & 0o777 if task.exists() else None}))
+    'task_mode':task.stat().st_mode & 0o777 if task.exists() else None, 'paperclip':paperclip}))
 sys.exit(int(os.environ.get('FIXTURE_DOCKER_EXIT','0')))
 ''')
         docker.chmod(0o755)
@@ -75,6 +88,10 @@ sys.exit(int(os.environ.get('FIXTURE_DOCKER_EXIT','0')))
                 self.assertEqual(proof["task_sha256"], hashlib.sha256(self.task).hexdigest())
                 self.assertEqual(proof["task_mode"], 0o755)
                 self.assertEqual((self.app / "workspace-cli-task.py").read_bytes(), self.task)
+                self.assertEqual(proof["paperclip"], {
+                    name: {"sha256": hashlib.sha256((RUNTIME / name).read_bytes()).hexdigest(), "mode": mode}
+                    for name, mode in self.paperclip_artifacts.items()
+                })
                 self.assertFalse((self.app / ".workspace-image-context").exists())
 
     def test_missing_current_task_source_refuses_build_even_inside_a_condition(self):
@@ -84,6 +101,17 @@ sys.exit(int(os.environ.get('FIXTURE_DOCKER_EXIT','0')))
                 result = self.run_function("if " + function + "; then exit 81; fi")
                 self.assertEqual(result.returncode, 0, result.stderr.decode())
                 self.assertFalse((self.app / "context-proof.json").exists())
+
+    def test_missing_paperclip_context_sources_refuse_build_and_restore(self):
+        for name in self.paperclip_artifacts:
+            path = self.app / name
+            path.unlink()
+            for function in ("build_workspace_image", "restore_workspace_image"):
+                with self.subTest(name=name, function=function):
+                    result = self.run_function("if " + function + "; then exit 81; fi")
+                    self.assertEqual(result.returncode, 0, result.stderr.decode())
+                    self.assertFalse((self.app / "context-proof.json").exists())
+            path.write_bytes((RUNTIME / name).read_bytes())
 
     def test_failed_docker_build_cannot_be_hidden_by_context_cleanup(self):
         for function in ("build_workspace_image", "restore_workspace_image"):
