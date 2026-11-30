@@ -27,6 +27,16 @@ Prefer an already authorized sandbox identity or scoped, short-lived test creden
 - Run one bounded controller/job, with per-stage timeouts and one compact status record. Check at stage failure, an agreed progress interval, or completion, not in a tight loop. Keep raw evidence in private files. Return a short status with completed cases, first failure, next decision and only the relevant redacted error excerpt. Do not repeatedly reread full logs or mirror progress into multiple records. Budget repair attempts before launch: default to zero blind retries and at most one retry for a diagnosed, fixed or demonstrably transient failure within the original authorization. An unknown apply/charge is a reconciliation step, not permission to try again.
 - After a failure, reproduce at the lowest viable tier, fix the failing dependency, and rerun only invalidated cases. A verifier or collector fix may reprocess existing original evidence without rerunning live behavior when the recording meets the assertion. Reuse evidence only when its effective inputs, environment, verifier and required upstream evidence are still valid. Never inherit a pass from a different deploy/boot or unverified artifact. Stop for repeated failure, access denial, unclear cost, or deadline. If the next step needs owner input, close the live attempt safely and resume later from the receipt, rather than leaving resources or the agent waiting.
 
+For a compatible Showcase run, the [fingerprint reviewer](../../scripts/showcase_fingerprints.py)
+can compare retained proofs with a candidate normalized plan and an independently
+verified observed-contents manifest bound to that candidate. Never substitute the
+old manifest or assume identical installed contents from the recipe alone. The
+reviewer provisions nothing and checks the original cleanup receipt, input and
+verifier fingerprints, and required upstream proofs. A `reproof` result identifies
+invalidated evidence, not an instruction to redeploy: choose the least costly
+credible way to establish the missing proof. Verify cleanup independently for any
+new attempt.
+
 ## 4. Close and report
 
 Teardown on pass, failure, timeout or cancellation. Reconcile uncertain operations before retrying. Independently query the provider for absence of **all** owned resources, including disks, network objects, temporary access and any active billable session; report leftovers without touching unrelated resources. Record bound versus observed cost if available. Mark cases **passed, failed, blocked, or not run** with evidence tier and limitations. Report deployments attempted, reused or avoided, and cleanup independently from acceptance. Do not commit raw logs, auth/plan/state files, private machine details, identifiers, signed URLs, or secrets.
