@@ -30,7 +30,8 @@ class DeferredPreparationTest(unittest.TestCase):
     def test_actual_committed_templates_render_and_bind_without_secret_or_cloud_use(self):
         driver = tf_fixtures.DriverTest("runTest")
         driver.fixture_sources = SOURCES + tuple("modules/common/templates/runtime/" + name for name in
-            ("workspace.Dockerfile.tpl", "workspace-entrypoint.sh.tpl", "workspace-codex-update.sh.tpl", "workspace-codex-control.py.tpl")) + (
+            ("workspace.Dockerfile.tpl", "workspace-entrypoint.sh.tpl", "workspace-codex-update.sh.tpl", "workspace-codex-control.py.tpl",
+             "workspace-paperclip.py")) + (
             "modules/common/runtime/codex_install.py", "modules/common/runtime/workspace_cli_task.py",
             "skills/para-memory-drive/SKILL.md")
         driver.setUp(); self.addCleanup(driver.doCleanups)
